@@ -1,0 +1,772 @@
+From 2417c46ac5861cd3dd989aa492c6c6390cf2dfcf Mon Sep 17 00:00:00 2001
+From: Armando Silva <noreply@github.com>
+Date: Mon, 21 Dec 2026 01:23:13 +0000
+Subject: [PATCH] feat(guardrail): detect frozen arm joint readback and
+ sustained torque (#139)
+
+---
+ src/inspect_robots_yam/config.py      |  37 ++++++
+ src/inspect_robots_yam/embodiment.py  |  59 ++++++++-
+ src/inspect_robots_yam/stall_check.py | 161 +++++++++++++++++++++++
+ tests/test_config.py                  |  51 ++++++++
+ tests/test_embodiment.py              | 177 +++++++++++++++++++++++++
+ tests/test_stall_check.py             | 182 ++++++++++++++++++++++++++
+ 6 files changed, 666 insertions(+), 1 deletion(-)
+ create mode 100644 src/inspect_robots_yam/stall_check.py
+ create mode 100644 tests/test_stall_check.py
+
+diff --git a/src/inspect_robots_yam/config.py b/src/inspect_robots_yam/config.py
+index 66194ce..a87fa27 100644
+--- a/src/inspect_robots_yam/config.py
++++ b/src/inspect_robots_yam/config.py
+@@ -299,6 +299,15 @@ class YamConfig(_FromKwargs):
+     # true, a 0,0 pitch/roll pin is widened; re-pin by setting this false or
+     # pinning at a nonzero epsilon.
+     eef_orientation: bool = False
++    # Arm-only stall detection: trips when commanded arm joints freeze for
++    # stall_frozen_steps or sustain torque above stall_effort_ceiling for
++    # stall_effort_steps. Set stall_frozen_steps or stall_effort_ceiling to
++    # None to disable the respective check.
++    stall_frozen_steps: int | None = 15
++    stall_encoder_noise_eps: float = 1e-4
++    stall_settle_tolerance: float = 0.05
++    stall_effort_ceiling: float | None = 12.0
++    stall_effort_steps: int = 15
+ 
+     @classmethod
+     def from_kwargs(cls, **flat: Any) -> YamConfig:
+@@ -503,6 +512,34 @@ class YamConfig(_FromKwargs):
+             or self.settle_timeout_budget < 1
+         ):
+             raise ValueError("settle_timeout_budget must be a positive integer")
++        if self.stall_frozen_steps is not None and (
++            not isinstance(self.stall_frozen_steps, int)
++            or isinstance(self.stall_frozen_steps, bool)
++            or self.stall_frozen_steps < 1
++        ):
++            raise ValueError("stall_frozen_steps must be a positive integer or None")
++        for name in ("stall_encoder_noise_eps", "stall_settle_tolerance"):
++            value = getattr(self, name)
++            if (
++                isinstance(value, bool)
++                or not isinstance(value, int | float)
++                or not np.isfinite(value)
++                or value <= 0
++            ):
++                raise ValueError(f"{name} must be finite and > 0")
++        if self.stall_effort_ceiling is not None and (
++            isinstance(self.stall_effort_ceiling, bool)
++            or not isinstance(self.stall_effort_ceiling, int | float)
++            or not np.isfinite(self.stall_effort_ceiling)
++            or self.stall_effort_ceiling <= 0
++        ):
++            raise ValueError("stall_effort_ceiling must be finite and > 0 when set")
++        if (
++            not isinstance(self.stall_effort_steps, int)
++            or isinstance(self.stall_effort_steps, bool)
++            or self.stall_effort_steps < 1
++        ):
++            raise ValueError("stall_effort_steps must be a positive integer")
+         if self.home_pose is not None and len(self.home_pose) != TOTAL_DIM:
+             raise ValueError(f"home_pose must have {TOTAL_DIM} entries")
+         if self.start_pose is not None and self.home_pose is not None:
+diff --git a/src/inspect_robots_yam/embodiment.py b/src/inspect_robots_yam/embodiment.py
+index 4b45366..2290645 100644
+--- a/src/inspect_robots_yam/embodiment.py
++++ b/src/inspect_robots_yam/embodiment.py
+@@ -75,6 +75,7 @@ from inspect_robots_yam.operator import (
+     default_poll_end,
+     stdin_interactive,
+ )
++from inspect_robots_yam.stall_check import StallConfig, StallMonitor
+ 
+ ImageMap = Mapping[str, npt.NDArray[np.uint8]]
+ Vec = npt.NDArray[np.float64]
+@@ -1634,6 +1635,15 @@ class YAMEmbodiment:
+         # settling for the rest of the trial. Cleared at reset() entry.
+         self._settle_disabled = False
+         self._bound_max_steps: int | None = None
++        self._stall_monitor = StallMonitor(
++            StallConfig(
++                frozen_steps=self._cfg.stall_frozen_steps,
++                encoder_noise_eps=self._cfg.stall_encoder_noise_eps,
++                settle_tolerance=self._cfg.stall_settle_tolerance,
++                effort_ceiling=self._cfg.stall_effort_ceiling,
++                effort_steps=self._cfg.stall_effort_steps,
++            )
++        )
+ 
+         docs = _DOCS_EEF_POS if self._cfg.control_interface == "eef_pos" else _DOCS_JOINTS
+         docs_extra = self._cfg.docs_extra.strip()
+@@ -1854,6 +1864,7 @@ class YAMEmbodiment:
+         self._motor_temp_warned = False
+         self._motor_temp_no_data_warned = False
+         self._last_motor_temps = None
++        self._stall_monitor.reset()
+         # Ahead of the homing settle below, which names the scene if it has to
+         # report a budget exhaustion; set later it would report the previous
+         # trial's instruction, or None on the first.
+@@ -2021,7 +2032,9 @@ class YAMEmbodiment:
+         self.num_steps = 0
+         self._t_last = self._clock()
+         self._t_started = self._t_last
+-        return self._observe(scene.instruction)
++        obs = self._observe(scene.instruction)
++        self._stall_monitor.reset(obs.state[packing.STATE_KEY])
++        return obs
+ 
+     def step(self, action: Action) -> StepResult:
+         """Clamp + command one action, pace to the control rate, then maybe end."""
+@@ -2096,6 +2109,50 @@ class YAMEmbodiment:
+         final = isinstance(meta, Mapping) and bool(meta.get("chunk_final"))
+         report = self._motion_report(target, obs, final=final)
+         obs = replace(obs, extra={**obs.extra, "motion_report": report})
++        stall_eff: npt.ArrayLike | None = obs.state.get("joint_eff")
++        if stall_eff is None and self._cfg.stall_effort_ceiling is not None:
++            get_joint_eff = getattr(driver, "get_joint_eff", None)
++            if callable(get_joint_eff):
++                stall_eff = packing.validate_dim(get_joint_eff())
++        stall_verdict = self._stall_monitor.update(
++            cmd=target,
++            pos=obs.state[packing.STATE_KEY],
++            effort=stall_eff,
++        )
++        if stall_verdict.tripped:
++            assert stall_verdict.worst_slot is not None
++            fault_slot = stall_verdict.worst_slot
++            fault_label, motor_id, channel = self._motor_identity(fault_slot)
++            notice = (
++                f"stall guardrail: ending trial ({fault_label}, motor id {motor_id}, "
++                f"{channel}); {stall_verdict.detail}"
++            )
++            self._status(None)
++            if self._session is not None:
++                self._session.write_line(notice)
++            else:
++                self._operator.output_fn(notice)
++            logger.warning(notice)
++            # Never park or ramp after a stall trip: driving a jammed arm back
++            # toward rest risks worsening mechanical contact or motor overload.
++            return StepResult(
++                observation=obs,
++                terminated=True,
++                termination_reason="fault",
++                info={
++                    **settle_info,
++                    "fault": {
++                        "kind": "stall",
++                        "reason": stall_verdict.reason,
++                        "detail": stall_verdict.detail,
++                        "slot": fault_slot,
++                        "label": fault_label,
++                        "max_pos_delta": stall_verdict.max_pos_delta,
++                        "max_cmd_error": stall_verdict.max_cmd_error,
++                        "max_abs_effort": stall_verdict.max_abs_effort,
++                    },
++                },
++            )
+         # Unattended runs have no operator: skip the end poll entirely; the
+         # episode runs to the framework's max_steps.
+         if not self._cfg.unattended and not self._deferred_operator_end and self._poll_end():
+diff --git a/src/inspect_robots_yam/stall_check.py b/src/inspect_robots_yam/stall_check.py
+new file mode 100644
+index 0000000..d7b31df
+--- /dev/null
++++ b/src/inspect_robots_yam/stall_check.py
+@@ -0,0 +1,161 @@
++"""Pure NumPy stall and sustained-effort detection for bimanual YAM arm joints.
++
++Both detectors operate strictly on the twelve revolute arm joints (indices
++``0..5`` and ``7..12``) and exclude the two gripper slots (indices ``6`` and
++``13``), because a gripper grasping an object legitimately holds position error
++and raw gripper effort values without indicating a jammed arm.
++
++This module imports only the Python standard library and NumPy so it keeps
++minimal-dependency import hygiene intact.
++"""
++
++from __future__ import annotations
++
++from dataclasses import dataclass
++from typing import Literal
++
++import numpy as np
++import numpy.typing as npt
++
++#: Packed 14-D indices belonging to the left and right revolute arm joints.
++_ARM_SLOTS = np.array([0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12], dtype=np.intp)
++
++StallReason = Literal["joint_readback_frozen", "sustained_effort_limit"]
++
++
++@dataclass(frozen=True)
++class StallConfig:
++    """Thresholds controlling frozen-readback and sustained-effort trip detection."""
++
++    frozen_steps: int | None = 15
++    encoder_noise_eps: float = 1e-4
++    settle_tolerance: float = 0.05
++    effort_ceiling: float | None = 12.0
++    effort_steps: int = 15
++
++
++@dataclass(frozen=True)
++class StallVerdict:
++    """Per-step stall monitor evaluation result."""
++
++    tripped: bool
++    reason: StallReason | None = None
++    detail: str = ""
++    worst_slot: int | None = None
++    max_pos_delta: float | None = None
++    max_cmd_error: float | None = None
++    max_abs_effort: float | None = None
++
++
++class StallMonitor:
++    """Stateful consecutive-step detector for frozen joint readback and sustained torque."""
++
++    def __init__(self, config: StallConfig | None = None) -> None:
++        self._config = config if config is not None else StallConfig()
++        self._prev_pos: npt.NDArray[np.float64] | None = None
++        self._frozen_count: int = 0
++        self._effort_count: int = 0
++
++    @property
++    def config(self) -> StallConfig:
++        """Return the immutable threshold configuration for this monitor."""
++        return self._config
++
++    def reset(self, initial_pos: npt.ArrayLike | None = None) -> None:
++        """Clear consecutive fault counters and optionally seed the initial arm pose."""
++        self._frozen_count = 0
++        self._effort_count = 0
++        if initial_pos is not None:
++            self._prev_pos = np.asarray(initial_pos, dtype=np.float64)[_ARM_SLOTS].copy()
++        else:
++            self._prev_pos = None
++
++    def update(
++        self,
++        cmd: npt.ArrayLike,
++        pos: npt.ArrayLike,
++        effort: npt.ArrayLike | None = None,
++    ) -> StallVerdict:
++        """Evaluate one control step against frozen-readback and effort thresholds."""
++        cmd_arm = np.asarray(cmd, dtype=np.float64)[_ARM_SLOTS]
++        pos_arm = np.asarray(pos, dtype=np.float64)[_ARM_SLOTS]
++
++        cmd_errors = np.abs(cmd_arm - pos_arm)
++        max_cmd_error = float(np.max(cmd_errors))
++        frozen_worst_slot = int(_ARM_SLOTS[int(np.argmax(cmd_errors))])
++
++        max_pos_delta: float | None = None
++        frozen_detail: str | None = None
++        if self._config.frozen_steps is not None:
++            if self._prev_pos is not None:
++                delta = float(np.max(np.abs(pos_arm - self._prev_pos)))
++                max_pos_delta = delta
++                if (
++                    delta < self._config.encoder_noise_eps
++                    and max_cmd_error > self._config.settle_tolerance
++                ):
++                    self._frozen_count += 1
++                else:
++                    self._frozen_count = 0
++                if self._frozen_count >= self._config.frozen_steps:
++                    frozen_detail = (
++                        f"joint readback frozen for {self._frozen_count} consecutive steps "
++                        f"(max pos delta {delta:.6f} rad < "
++                        f"{self._config.encoder_noise_eps:g} rad, "
++                        f"max cmd error {max_cmd_error:.4f} rad > "
++                        f"{self._config.settle_tolerance:g} rad)"
++                    )
++            self._prev_pos = pos_arm.copy()
++        else:
++            self._frozen_count = 0
++            self._prev_pos = None
++
++        max_abs_effort: float | None = None
++        effort_worst_slot: int | None = None
++        effort_detail: str | None = None
++        if self._config.effort_ceiling is not None and effort is not None:
++            effort_arm = np.abs(np.asarray(effort, dtype=np.float64)[_ARM_SLOTS])
++            peak_effort = float(np.max(effort_arm))
++            max_abs_effort = peak_effort
++            effort_worst_slot = int(_ARM_SLOTS[int(np.argmax(effort_arm))])
++            if peak_effort > self._config.effort_ceiling:
++                self._effort_count += 1
++            else:
++                self._effort_count = 0
++            if self._effort_count >= self._config.effort_steps:
++                effort_detail = (
++                    f"arm joint effort exceeded {self._config.effort_ceiling:g} N*m for "
++                    f"{self._effort_count} consecutive steps "
++                    f"(max |effort| {peak_effort:.3f} N*m)"
++                )
++        else:
++            self._effort_count = 0
++
++        if frozen_detail is not None:
++            return StallVerdict(
++                tripped=True,
++                reason="joint_readback_frozen",
++                detail=frozen_detail,
++                worst_slot=frozen_worst_slot,
++                max_pos_delta=max_pos_delta,
++                max_cmd_error=max_cmd_error,
++                max_abs_effort=max_abs_effort,
++            )
++
++        if effort_detail is not None:
++            return StallVerdict(
++                tripped=True,
++                reason="sustained_effort_limit",
++                detail=effort_detail,
++                worst_slot=effort_worst_slot,
++                max_pos_delta=max_pos_delta,
++                max_cmd_error=max_cmd_error,
++                max_abs_effort=max_abs_effort,
++            )
++
++        return StallVerdict(
++            tripped=False,
++            max_pos_delta=max_pos_delta,
++            max_cmd_error=max_cmd_error,
++            max_abs_effort=max_abs_effort,
++        )
+diff --git a/tests/test_config.py b/tests/test_config.py
+index 2c70c8c..62893bb 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -874,3 +874,54 @@ def test_per_camera_sizes_pair_and_validate(kind: str) -> None:
+ def test_depth_override_requires_a_realsense_slot() -> None:
+     with pytest.raises(ValueError, match="top_depth_capture_width/height only apply"):
+         YamConfig(top_depth_capture_width=1280, top_depth_capture_height=720)
++
++
++def test_stall_config_defaults_and_opt_outs() -> None:
++    cfg = YamConfig()
++    assert cfg.stall_frozen_steps == 15
++    assert cfg.stall_encoder_noise_eps == pytest.approx(1e-4)
++    assert cfg.stall_settle_tolerance == pytest.approx(0.05)
++    assert cfg.stall_effort_ceiling == pytest.approx(12.0)
++    assert cfg.stall_effort_steps == 15
++
++    disabled = YamConfig.from_kwargs(stall_frozen_steps=None, stall_effort_ceiling=None)
++    assert disabled.stall_frozen_steps is None
++    assert disabled.stall_effort_ceiling is None
++
++
++@pytest.mark.parametrize(
++    ("kwargs", "message"),
++    [
++        ({"stall_frozen_steps": 0}, "stall_frozen_steps must be a positive integer or None"),
++        ({"stall_frozen_steps": -2}, "stall_frozen_steps must be a positive integer or None"),
++        ({"stall_frozen_steps": 1.5}, "stall_frozen_steps must be a positive integer or None"),
++        ({"stall_frozen_steps": True}, "stall_frozen_steps must be a positive integer or None"),
++        ({"stall_frozen_steps": False}, "stall_frozen_steps must be a positive integer or None"),
++        ({"stall_encoder_noise_eps": 0.0}, "stall_encoder_noise_eps must be finite and > 0"),
++        ({"stall_encoder_noise_eps": -1e-4}, "stall_encoder_noise_eps must be finite and > 0"),
++        ({"stall_encoder_noise_eps": np.nan}, "stall_encoder_noise_eps must be finite and > 0"),
++        ({"stall_encoder_noise_eps": np.inf}, "stall_encoder_noise_eps must be finite and > 0"),
++        ({"stall_encoder_noise_eps": True}, "stall_encoder_noise_eps must be finite and > 0"),
++        ({"stall_encoder_noise_eps": None}, "stall_encoder_noise_eps must be finite and > 0"),
++        ({"stall_settle_tolerance": 0.0}, "stall_settle_tolerance must be finite and > 0"),
++        ({"stall_settle_tolerance": -0.05}, "stall_settle_tolerance must be finite and > 0"),
++        ({"stall_settle_tolerance": np.nan}, "stall_settle_tolerance must be finite and > 0"),
++        ({"stall_settle_tolerance": np.inf}, "stall_settle_tolerance must be finite and > 0"),
++        ({"stall_settle_tolerance": False}, "stall_settle_tolerance must be finite and > 0"),
++        ({"stall_settle_tolerance": None}, "stall_settle_tolerance must be finite and > 0"),
++        ({"stall_effort_ceiling": 0.0}, "stall_effort_ceiling must be finite and > 0 when set"),
++        ({"stall_effort_ceiling": -1.0}, "stall_effort_ceiling must be finite and > 0 when set"),
++        ({"stall_effort_ceiling": np.nan}, "stall_effort_ceiling must be finite and > 0 when set"),
++        ({"stall_effort_ceiling": np.inf}, "stall_effort_ceiling must be finite and > 0 when set"),
++        ({"stall_effort_ceiling": True}, "stall_effort_ceiling must be finite and > 0 when set"),
++        ({"stall_effort_steps": 0}, "stall_effort_steps must be a positive integer"),
++        ({"stall_effort_steps": -1}, "stall_effort_steps must be a positive integer"),
++        ({"stall_effort_steps": 2.5}, "stall_effort_steps must be a positive integer"),
++        ({"stall_effort_steps": True}, "stall_effort_steps must be a positive integer"),
++        ({"stall_effort_steps": False}, "stall_effort_steps must be a positive integer"),
++        ({"stall_effort_steps": None}, "stall_effort_steps must be a positive integer"),
++    ],
++)
++def test_stall_config_validation(kwargs: dict[str, object], message: str) -> None:
++    with pytest.raises(ValueError, match=message):
++        YamConfig(**kwargs)  # type: ignore[arg-type]
+diff --git a/tests/test_embodiment.py b/tests/test_embodiment.py
+index d8a925a..6cbd140 100644
+--- a/tests/test_embodiment.py
++++ b/tests/test_embodiment.py
+@@ -2512,3 +2512,180 @@ def test_joint_and_eef_control_are_distinct_policy_interfaces() -> None:
+     joint, _ = _lifecycle_embodiment(control_interface="joints")
+     eef, _ = _lifecycle_embodiment(control_interface="eef_pos")
+     assert check_policy_interfaces([joint.info, eef.info]).ok
++
++
++# -- stall guardrail (#139) --------------------------------------------------
++
++
++def test_stall_frozen_readback_terminates_with_fault_and_skips_park_ramp(
++    caplog: pytest.LogCaptureFixture,
++) -> None:
++    driver = FakeDriver(state=np.zeros(14))
++    emb, _, _ = _build(
++        YamConfig(
++            stall_frozen_steps=3,
++            stall_effort_ceiling=None,
++            rest_secs=0.1,
++        ),
++        driver=driver,
++    )
++    session = _RecordingSession()
++    emb.connect_operator_session(session)
++    emb.reset(Scene(id="s", instruction="pick"))
++    commands_before = len(driver.commands)
++
++    action = np.zeros(14)
++    action[2] = 0.5
++    with caplog.at_level("WARNING", logger="inspect_robots_yam.embodiment"):
++        assert not emb.step(Action(data=action)).terminated
++        assert not emb.step(Action(data=action)).terminated
++        result = emb.step(Action(data=action))
++
++    assert result.terminated is True
++    assert result.termination_reason == "fault"
++    assert result.info["fault"]["kind"] == "stall"
++    assert result.info["fault"]["reason"] == "joint_readback_frozen"
++    assert result.info["fault"]["slot"] == 2
++    assert result.info["fault"]["label"] == "left_j2"
++    # Must NOT park/ramp when jammed: only the 3 policy step commands were sent.
++    assert len(driver.commands) == commands_before + 3
++    assert session.statuses[-1] is None
++    assert any("stall guardrail" in line and "left_j2" in line for line in session.lines)
++    assert "stall guardrail" in caplog.text
++
++
++def test_stall_sustained_effort_trips_without_report_joint_eff_and_with_report_joint_eff() -> None:
++    lines: list[str] = []
++    effort = np.zeros(14)
++    effort[8] = -18.906
++    # Raw gripper efforts must never false-trip even when huge.
++    effort[6] = 73.0
++    effort[13] = -91.0
++
++    class CountingDriver(EchoDriver):
++        def __init__(self) -> None:
++            super().__init__(effort=effort.copy())
++            self.eff_reads = 0
++
++        def get_joint_eff(self) -> np.ndarray:
++            self.eff_reads += 1
++            return super().get_joint_eff()
++
++    # 1) report_joint_eff=False still monitors arm effort when driver provides get_joint_eff().
++    drv_off = CountingDriver()
++    emb_off = YAMEmbodiment(
++        YamConfig(
++            cam_height=4,
++            cam_width=4,
++            rest_secs=0.1,
++            report_joint_eff=False,
++            stall_frozen_steps=None,
++            stall_effort_ceiling=12.0,
++            stall_effort_steps=2,
++        ),
++        driver_factory=lambda _c: drv_off,
++        camera_reader=_cameras,
++        operator=OperatorIO(input_fn=lambda _p: "", output_fn=lines.append),
++        poll_end=lambda: False,
++        sleep_fn=lambda _s: None,
++        clock=lambda: 0.0,
++    )
++    emb_off.reset(Scene(id="s", instruction="pick"))
++    assert not emb_off.step(Action(data=np.zeros(14))).terminated
++    res_off = emb_off.step(Action(data=np.zeros(14)))
++    assert res_off.terminated is True
++    assert res_off.termination_reason == "fault"
++    assert res_off.info["fault"]["reason"] == "sustained_effort_limit"
++    assert res_off.info["fault"]["slot"] == 8
++    assert res_off.info["fault"]["label"] == "right_j1"
++    assert "joint_eff" not in res_off.observation.state
++    assert drv_off.eff_reads == 2
++    assert any("stall guardrail" in line and "right_j1" in line for line in lines)
++
++    # 2) report_joint_eff=True reuses observation joint_eff without a duplicate CAN read.
++    drv_on = CountingDriver()
++    emb_on, _, _ = _build(
++        YamConfig(
++            rest_secs=0.1,
++            report_joint_eff=True,
++            stall_frozen_steps=None,
++            stall_effort_ceiling=12.0,
++            stall_effort_steps=2,
++        ),
++        driver=drv_on,
++    )
++    emb_on.reset(Scene(id="s", instruction="pick"))  # 1 read in reset _observe
++    assert not emb_on.step(Action(data=np.zeros(14))).terminated  # +1 read
++    res_on = emb_on.step(Action(data=np.zeros(14)))  # +1 read
++    assert res_on.terminated is True
++    assert res_on.termination_reason == "fault"
++    assert "joint_eff" in res_on.observation.state
++    assert drv_on.eff_reads == 3
++
++
++def test_stall_legacy_driver_without_get_joint_eff_and_gripper_effort_no_false_trip() -> None:
++    class LegacyDriver:
++        def get_joint_pos(self) -> np.ndarray:
++            return np.zeros(14)
++
++        def command_joint_pos(self, target: np.ndarray) -> None:
++            del target
++
++        def close(self) -> None:
++            pass
++
++    legacy = LegacyDriver()
++    emb_legacy = YAMEmbodiment(
++        YamConfig(cam_height=4, cam_width=4, report_joint_eff=False),
++        driver_factory=lambda _cfg: cast(BimanualDriver, legacy),
++        camera_reader=_cameras,
++        operator=_operator(),
++        poll_end=lambda: False,
++        sleep_fn=lambda _seconds: None,
++        clock=lambda: 0.0,
++    )
++    emb_legacy.reset(Scene(id="s", instruction="inspect"))
++    for _ in range(5):
++        assert not emb_legacy.step(Action(data=np.zeros(14))).terminated
++
++    # Raw gripper efforts (73, -91) and frozen gripper pos never trip across 20 steps.
++    gripper_eff = np.zeros(14)
++    gripper_eff[6] = 73.0
++    gripper_eff[13] = -91.0
++    drv = FakeDriver(state=np.zeros(14), effort=gripper_eff)
++    emb, _, _ = _build(
++        YamConfig(
++            rest_secs=0.1,
++            report_joint_eff=True,
++            stall_frozen_steps=3,
++            stall_effort_steps=3,
++        ),
++        driver=drv,
++    )
++    emb.reset(Scene(id="s", instruction="grasp"))
++    action = np.zeros(14)
++    action[6] = 0.0
++    action[13] = 0.0
++    for _ in range(20):
++        res = emb.step(Action(data=action))
++        assert not res.terminated
++
++
++def test_stall_monitor_resets_across_episodes() -> None:
++    driver = FakeDriver(state=np.zeros(14))
++    emb, _, _ = _build(
++        YamConfig(stall_frozen_steps=3, stall_effort_ceiling=None, rest_secs=0.1),
++        driver=driver,
++    )
++    action = np.zeros(14)
++    action[1] = 0.5
++
++    emb.reset(Scene(id="s1", instruction="first"))
++    assert not emb.step(Action(data=action)).terminated
++    assert not emb.step(Action(data=action)).terminated
++
++    # New episode must reset the frozen step counter back to 0.
++    emb.reset(Scene(id="s2", instruction="second"))
++    assert not emb.step(Action(data=action)).terminated
++    assert not emb.step(Action(data=action)).terminated
++    assert emb.step(Action(data=action)).terminated
+diff --git a/tests/test_stall_check.py b/tests/test_stall_check.py
+new file mode 100644
+index 0000000..2a00a29
+--- /dev/null
++++ b/tests/test_stall_check.py
+@@ -0,0 +1,182 @@
++"""Tests for pure NumPy arm stall and sustained-effort detection."""
++
++from __future__ import annotations
++
++import ast
++import sys
++from pathlib import Path
++
++import numpy as np
++import pytest
++
++import inspect_robots_yam.stall_check as stall_check_module
++from inspect_robots_yam.stall_check import _ARM_SLOTS, StallConfig, StallMonitor
++
++
++def test_stall_check_imports_only_stdlib_and_numpy() -> None:
++    path = Path(stall_check_module.__file__)
++    tree = ast.parse(path.read_text(encoding="utf-8"))
++    imported: set[str] = set()
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Import):
++            for alias in node.names:
++                imported.add(alias.name.split(".")[0])
++        elif isinstance(node, ast.ImportFrom) and node.module is not None:
++            imported.add(node.module.split(".")[0])
++    assert imported <= (sys.stdlib_module_names | {"numpy"})
++
++
++def test_arm_slots_exclude_both_grippers() -> None:
++    assert list(_ARM_SLOTS) == [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
++
++
++def test_frozen_readback_trips_after_configured_consecutive_steps() -> None:
++    monitor = StallMonitor(
++        StallConfig(
++            frozen_steps=3,
++            encoder_noise_eps=1e-4,
++            settle_tolerance=0.05,
++            effort_ceiling=None,
++        )
++    )
++    assert monitor.config.frozen_steps == 3
++    cmd = np.zeros(14)
++    cmd[2] = 0.5
++    frozen_pos = np.zeros(14)
++
++    # First call without reset(initial_pos) records baseline, then 3 frozen steps trip.
++    assert not monitor.update(cmd, frozen_pos).tripped
++    assert not monitor.update(cmd, frozen_pos).tripped
++    assert not monitor.update(cmd, frozen_pos).tripped
++    verdict = monitor.update(cmd, frozen_pos)
++
++    assert verdict.tripped is True
++    assert verdict.reason == "joint_readback_frozen"
++    assert verdict.worst_slot == 2
++    assert verdict.max_pos_delta == pytest.approx(0.0)
++    assert verdict.max_cmd_error == pytest.approx(0.5)
++    assert "3 consecutive steps" in verdict.detail
++
++
++def test_frozen_readback_counter_resets_when_arm_moves_or_settles() -> None:
++    monitor = StallMonitor(
++        StallConfig(
++            frozen_steps=3,
++            encoder_noise_eps=1e-4,
++            settle_tolerance=0.05,
++            effort_ceiling=None,
++        )
++    )
++    cmd = np.zeros(14)
++    cmd[1] = 0.5
++    pos = np.zeros(14)
++    monitor.reset(pos)
++
++    assert not monitor.update(cmd, pos).tripped
++    assert not monitor.update(cmd, pos).tripped
++    # Arm advances on step 3 -> frozen counter resets to 0.
++    pos_moved = pos.copy()
++    pos_moved[1] = 0.02
++    assert not monitor.update(cmd, pos_moved).tripped
++    # Needs another 3 consecutive frozen steps to trip.
++    assert not monitor.update(cmd, pos_moved).tripped
++    assert not monitor.update(cmd, pos_moved).tripped
++    assert monitor.update(cmd, pos_moved).tripped
++
++    # When already within settle_tolerance, holding stationary never trips.
++    monitor.reset(pos)
++    near_cmd = np.zeros(14)
++    near_cmd[1] = 0.02
++    for _ in range(10):
++        assert not monitor.update(near_cmd, pos).tripped
++
++
++def test_frozen_readback_ignores_gripper_slots() -> None:
++    monitor = StallMonitor(
++        StallConfig(frozen_steps=2, encoder_noise_eps=1e-4, settle_tolerance=0.05)
++    )
++    cmd = np.zeros(14)
++    cmd[6] = 0.0
++    cmd[13] = 0.0
++    pos = np.zeros(14)
++    pos[6] = 1.0
++    pos[13] = 1.0
++    monitor.reset(pos)
++
++    for _ in range(10):
++        verdict = monitor.update(cmd, pos)
++        assert not verdict.tripped
++
++
++def test_sustained_effort_trips_on_arm_joints_and_ignores_grippers() -> None:
++    monitor = StallMonitor(
++        StallConfig(
++            frozen_steps=None,
++            effort_ceiling=12.0,
++            effort_steps=3,
++        )
++    )
++    cmd = np.zeros(14)
++    pos = np.zeros(14)
++
++    # Raw gripper efforts (e.g., 73, -91) must never false-trip.
++    gripper_eff = np.zeros(14)
++    gripper_eff[6] = 73.0
++    gripper_eff[13] = -91.0
++    for _ in range(10):
++        verdict = monitor.update(cmd, pos, effort=gripper_eff)
++        assert not verdict.tripped
++
++    # Transient spike below effort_steps resets on a normal step.
++    arm_eff = np.zeros(14)
++    arm_eff[8] = -18.906
++    assert not monitor.update(cmd, pos, effort=arm_eff).tripped
++    assert not monitor.update(cmd, pos, effort=arm_eff).tripped
++    assert not monitor.update(cmd, pos, effort=np.zeros(14)).tripped
++
++    # 3 consecutive steps above ceiling trips on the worst arm slot.
++    assert not monitor.update(cmd, pos, effort=arm_eff).tripped
++    assert not monitor.update(cmd, pos, effort=arm_eff).tripped
++    verdict = monitor.update(cmd, pos, effort=arm_eff)
++
++    assert verdict.tripped is True
++    assert verdict.reason == "sustained_effort_limit"
++    assert verdict.worst_slot == 8
++    assert verdict.max_abs_effort == pytest.approx(18.906)
++    assert "3 consecutive steps" in verdict.detail
++
++
++def test_reset_clears_counters_and_both_detectors_can_be_disabled() -> None:
++    monitor = StallMonitor(StallConfig(frozen_steps=2, effort_ceiling=5.0, effort_steps=2))
++    cmd = np.zeros(14)
++    cmd[0] = 0.5
++    pos = np.zeros(14)
++    eff = np.zeros(14)
++    eff[0] = 9.0
++    monitor.reset(pos)
++    assert not monitor.update(cmd, pos, effort=eff).tripped
++    monitor.reset()
++    # After bare reset(), baseline is cleared so 1 step does not trip.
++    assert not monitor.update(cmd, pos, effort=eff).tripped
++
++    disabled = StallMonitor(StallConfig(frozen_steps=None, effort_ceiling=None))
++    for _ in range(10):
++        assert not disabled.update(cmd, pos, effort=eff).tripped
++
++
++def test_frozen_readback_takes_precedence_when_both_detectors_trip() -> None:
++    monitor = StallMonitor(StallConfig(frozen_steps=2, effort_ceiling=5.0, effort_steps=2))
++    cmd = np.zeros(14)
++    cmd[0] = 0.5
++    pos = np.zeros(14)
++    eff = np.zeros(14)
++    eff[7] = 10.0
++    monitor.reset(pos)
++
++    assert not monitor.update(cmd, pos, effort=eff).tripped
++    verdict = monitor.update(cmd, pos, effort=eff)
++
++    assert verdict.tripped is True
++    assert verdict.reason == "joint_readback_frozen"
++    assert verdict.worst_slot == 0
++    assert verdict.max_abs_effort == pytest.approx(10.0)
+-- 
+2.43.0
+

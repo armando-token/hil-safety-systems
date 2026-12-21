@@ -1,0 +1,21 @@
+{
+  "host": "<lan-plc-host>",
+  "kernel": "Linux luckfox 6.1.99 #14 SMP PREEMPT armv7l",
+  "serial_port": "/dev/ttyS2",
+  "baudrate": 9600,
+  "txden_gpio": "/dev/gpiochip0:15",
+  "pre_tx_settle_s": 0.0003,
+  "post_tx_delay_s": 0.0,
+  "txden_mode": "TIOCSERGETLSR (TIOCSER_TEMT) without upfront tcdrain()",
+  "sensor_model": "Tzone TZ-THT-02",
+  "slave_addr": 1,
+  "function_code": 3,
+  "update_period_s": 2,
+  "k1_gpio": "/dev/gpiochip0:17",
+  "k2_gpio": "/dev/gpiochip0:18",
+  "k1_boot_default": "0 (OFF) — pin 17 (gpio0-17) output (0 level), pull down",
+  "watchdog_dev": "/dev/watchdog0",
+  "watchdog_identity": "Synopsys DesignWare Watchdog",
+  "watchdog_timeout_s": 2,
+  "services_restored": "lyra-plc.service=active/enabled, fusion-aiplc.service=active/enabled (lyra-datalogger.service=enabled, contends with fusion-aiplc for gpio0:15)"
+}

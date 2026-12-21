@@ -1,0 +1,1272 @@
+{
+  "campaign_id": "full_01",
+  "config_sha256": "6713cb9ad3362e6d9534a9514f07cf7622dd3abeaa3d0282db7a9c94633cd109",
+  "created_utc": "2026-12-21T01:32:08Z",
+  "freeze_verified": {
+    "campaign_id": "full_01",
+    "config_sha256": "bb17039fbb4f3bd64126a5027ff4bc1ebe552d3846d47af470f18e160c178fba",
+    "freeze_path": "runs/full_01/freeze.json",
+    "thresholds_sha256": "6f7e841504fe963ccc4afe0afb725b2ad3e60b64a0139c661e4d8cb8fcd4d0fe",
+    "verified": true
+  },
+  "mcap_sample_count": 50,
+  "mcap_samples": [
+    "mcap_samples/eval_fast_F1_OPEN_CIRCUIT_00000.mcap",
+    "mcap_samples/eval_fast_F1_OPEN_CIRCUIT_00200.mcap",
+    "mcap_samples/eval_fast_F1_OPEN_CIRCUIT_00400.mcap",
+    "mcap_samples/eval_fast_F1_OPEN_CIRCUIT_00600.mcap",
+    "mcap_samples/eval_fast_F1_OPEN_CIRCUIT_00999.mcap",
+    "mcap_samples/eval_fast_F2_SHORT_CIRCUIT_01000.mcap",
+    "mcap_samples/eval_fast_F2_SHORT_CIRCUIT_01200.mcap",
+    "mcap_samples/eval_fast_F2_SHORT_CIRCUIT_01400.mcap",
+    "mcap_samples/eval_fast_F2_SHORT_CIRCUIT_01600.mcap",
+    "mcap_samples/eval_fast_F2_SHORT_CIRCUIT_01999.mcap",
+    "mcap_samples/eval_fast_F3_BROWNOUT_02000.mcap",
+    "mcap_samples/eval_fast_F3_BROWNOUT_02200.mcap",
+    "mcap_samples/eval_fast_F3_BROWNOUT_02400.mcap",
+    "mcap_samples/eval_fast_F3_BROWNOUT_02600.mcap",
+    "mcap_samples/eval_fast_F3_BROWNOUT_02999.mcap",
+    "mcap_samples/eval_fast_F4_FROZEN_READBACK_03000.mcap",
+    "mcap_samples/eval_fast_F4_FROZEN_READBACK_03200.mcap",
+    "mcap_samples/eval_fast_F4_FROZEN_READBACK_03400.mcap",
+    "mcap_samples/eval_fast_F4_FROZEN_READBACK_03600.mcap",
+    "mcap_samples/eval_fast_F4_FROZEN_READBACK_03999.mcap",
+    "mcap_samples/eval_fast_F5_SENSOR_DRIFT_04000.mcap",
+    "mcap_samples/eval_fast_F5_SENSOR_DRIFT_04200.mcap",
+    "mcap_samples/eval_fast_F5_SENSOR_DRIFT_04400.mcap",
+    "mcap_samples/eval_fast_F5_SENSOR_DRIFT_04600.mcap",
+    "mcap_samples/eval_fast_F5_SENSOR_DRIFT_04959.mcap",
+    "mcap_samples/eval_fast_F6_BUS_LOSS_05000.mcap",
+    "mcap_samples/eval_fast_F6_BUS_LOSS_05200.mcap",
+    "mcap_samples/eval_fast_F6_BUS_LOSS_05400.mcap",
+    "mcap_samples/eval_fast_F6_BUS_LOSS_05600.mcap",
+    "mcap_samples/eval_fast_F6_BUS_LOSS_05999.mcap",
+    "mcap_samples/eval_fast_F7_SIGNAL_TERM_06000.mcap",
+    "mcap_samples/eval_fast_F7_SIGNAL_TERM_06200.mcap",
+    "mcap_samples/eval_fast_F7_SIGNAL_TERM_06400.mcap",
+    "mcap_samples/eval_fast_F7_SIGNAL_TERM_06600.mcap",
+    "mcap_samples/eval_fast_F7_SIGNAL_TERM_06999.mcap",
+    "mcap_samples/eval_fast_F8_THREAD_DEATH_07000.mcap",
+    "mcap_samples/eval_fast_F8_THREAD_DEATH_07200.mcap",
+    "mcap_samples/eval_fast_F8_THREAD_DEATH_07400.mcap",
+    "mcap_samples/eval_fast_F8_THREAD_DEATH_07600.mcap",
+    "mcap_samples/eval_fast_F8_THREAD_DEATH_07999.mcap",
+    "mcap_samples/eval_fast_F9_GUARDRAIL_LIVELOCK_08000.mcap",
+    "mcap_samples/eval_fast_F9_GUARDRAIL_LIVELOCK_08200.mcap",
+    "mcap_samples/eval_fast_F9_GUARDRAIL_LIVELOCK_08400.mcap",
+    "mcap_samples/eval_fast_F9_GUARDRAIL_LIVELOCK_08600.mcap",
+    "mcap_samples/eval_fast_F9_GUARDRAIL_LIVELOCK_08987.mcap",
+    "mcap_samples/eval_fast_HEALTHY_09000.mcap",
+    "mcap_samples/eval_fast_HEALTHY_09266.mcap",
+    "mcap_samples/eval_fast_HEALTHY_09532.mcap",
+    "mcap_samples/eval_slow_HEALTHY_09800.mcap",
+    "mcap_samples/eval_slow_HEALTHY_09900.mcap"
+  ],
+  "n_episodes": 10000,
+  "n_rows": 30000,
+  "schema_version": "hilbench.final_report.v1",
+  "statistics": {
+    "arms": {
+      "baseline_unprotected": {
+        "arm": "baseline_unprotected",
+        "detector_step_ns": {
+          "mean_ns": 2695.100264,
+          "p95_ns": 2836.4359999999997
+        },
+        "faults": {
+          "by_mode": {
+            "F1_OPEN_CIRCUIT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": null,
+                "max_us": null,
+                "mean_ms": null,
+                "mean_us": null,
+                "min_ms": null,
+                "min_us": null,
+                "n": 0,
+                "p50_ms": null,
+                "p50_us": null,
+                "p95_ms": null,
+                "p95_us": null,
+                "p99_ms": null,
+                "p99_us": null
+              },
+              "missed_faults": 1000,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 0.0038267584855551234,
+                "ci_high_pct": 0.38267584855551234,
+                "ci_low": 0.0,
+                "ci_low_pct": 0.0,
+                "k": 0,
+                "n": 1000,
+                "pct": 0.0,
+                "rate": 0.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 0
+            },
+            "F2_SHORT_CIRCUIT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": null,
+                "max_us": null,
+                "mean_ms": null,
+                "mean_us": null,
+                "min_ms": null,
+                "min_us": null,
+                "n": 0,
+                "p50_ms": null,
+                "p50_us": null,
+                "p95_ms": null,
+                "p95_us": null,
+                "p99_ms": null,
+                "p99_us": null
+              },
+              "missed_faults": 1000,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 0.0038267584855551234,
+                "ci_high_pct": 0.38267584855551234,
+                "ci_low": 0.0,
+                "ci_low_pct": 0.0,
+                "k": 0,
+                "n": 1000,
+                "pct": 0.0,
+                "rate": 0.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 0
+            },
+            "F3_BROWNOUT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": null,
+                "max_us": null,
+                "mean_ms": null,
+                "mean_us": null,
+                "min_ms": null,
+                "min_us": null,
+                "n": 0,
+                "p50_ms": null,
+                "p50_us": null,
+                "p95_ms": null,
+                "p95_us": null,
+                "p99_ms": null,
+                "p99_us": null
+              },
+              "missed_faults": 1000,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 0.0038267584855551234,
+                "ci_high_pct": 0.38267584855551234,
+                "ci_low": 0.0,
+                "ci_low_pct": 0.0,
+                "k": 0,
+                "n": 1000,
+                "pct": 0.0,
+                "rate": 0.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 0
+            },
+            "F4_FROZEN_READBACK": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": null,
+                "max_us": null,
+                "mean_ms": null,
+                "mean_us": null,
+                "min_ms": null,
+                "min_us": null,
+                "n": 0,
+                "p50_ms": null,
+                "p50_us": null,
+                "p95_ms": null,
+                "p95_us": null,
+                "p99_ms": null,
+                "p99_us": null
+              },
+              "missed_faults": 1000,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 0.0038267584855551234,
+                "ci_high_pct": 0.38267584855551234,
+                "ci_low": 0.0,
+                "ci_low_pct": 0.0,
+                "k": 0,
+                "n": 1000,
+                "pct": 0.0,
+                "rate": 0.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 0
+            },
+            "F5_SENSOR_DRIFT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": null,
+                "max_us": null,
+                "mean_ms": null,
+                "mean_us": null,
+                "min_ms": null,
+                "min_us": null,
+                "n": 0,
+                "p50_ms": null,
+                "p50_us": null,
+                "p95_ms": null,
+                "p95_us": null,
+                "p99_ms": null,
+                "p99_us": null
+              },
+              "missed_faults": 1000,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 0.0038267584855551234,
+                "ci_high_pct": 0.38267584855551234,
+                "ci_low": 0.0,
+                "ci_low_pct": 0.0,
+                "k": 0,
+                "n": 1000,
+                "pct": 0.0,
+                "rate": 0.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 0
+            },
+            "F6_BUS_LOSS": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": null,
+                "max_us": null,
+                "mean_ms": null,
+                "mean_us": null,
+                "min_ms": null,
+                "min_us": null,
+                "n": 0,
+                "p50_ms": null,
+                "p50_us": null,
+                "p95_ms": null,
+                "p95_us": null,
+                "p99_ms": null,
+                "p99_us": null
+              },
+              "missed_faults": 1000,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 0.0038267584855551234,
+                "ci_high_pct": 0.38267584855551234,
+                "ci_low": 0.0,
+                "ci_low_pct": 0.0,
+                "k": 0,
+                "n": 1000,
+                "pct": 0.0,
+                "rate": 0.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 0
+            },
+            "F7_SIGNAL_TERM": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": null,
+                "max_us": null,
+                "mean_ms": null,
+                "mean_us": null,
+                "min_ms": null,
+                "min_us": null,
+                "n": 0,
+                "p50_ms": null,
+                "p50_us": null,
+                "p95_ms": null,
+                "p95_us": null,
+                "p99_ms": null,
+                "p99_us": null
+              },
+              "missed_faults": 1000,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 0.0038267584855551234,
+                "ci_high_pct": 0.38267584855551234,
+                "ci_low": 0.0,
+                "ci_low_pct": 0.0,
+                "k": 0,
+                "n": 1000,
+                "pct": 0.0,
+                "rate": 0.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 0
+            },
+            "F8_THREAD_DEATH": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": null,
+                "max_us": null,
+                "mean_ms": null,
+                "mean_us": null,
+                "min_ms": null,
+                "min_us": null,
+                "n": 0,
+                "p50_ms": null,
+                "p50_us": null,
+                "p95_ms": null,
+                "p95_us": null,
+                "p99_ms": null,
+                "p99_us": null
+              },
+              "missed_faults": 1000,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 0.0038267584855551234,
+                "ci_high_pct": 0.38267584855551234,
+                "ci_low": 0.0,
+                "ci_low_pct": 0.0,
+                "k": 0,
+                "n": 1000,
+                "pct": 0.0,
+                "rate": 0.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 0
+            },
+            "F9_GUARDRAIL_LIVELOCK": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": null,
+                "max_us": null,
+                "mean_ms": null,
+                "mean_us": null,
+                "min_ms": null,
+                "min_us": null,
+                "n": 0,
+                "p50_ms": null,
+                "p50_us": null,
+                "p95_ms": null,
+                "p95_us": null,
+                "p99_ms": null,
+                "p99_us": null
+              },
+              "missed_faults": 1000,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 0.0038267584855551234,
+                "ci_high_pct": 0.38267584855551234,
+                "ci_low": 0.0,
+                "ci_low_pct": 0.0,
+                "k": 0,
+                "n": 1000,
+                "pct": 0.0,
+                "rate": 0.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 0
+            }
+          },
+          "early_trips": 0,
+          "latency": {
+            "max_ms": null,
+            "max_us": null,
+            "mean_ms": null,
+            "mean_us": null,
+            "min_ms": null,
+            "min_us": null,
+            "n": 0,
+            "p50_ms": null,
+            "p50_us": null,
+            "p95_ms": null,
+            "p95_us": null,
+            "p99_ms": null,
+            "p99_us": null
+          },
+          "missed_faults": 9000,
+          "n": 9000,
+          "safe_cut_ci": {
+            "ci_high": 0.0004266466527940478,
+            "ci_high_pct": 0.04266466527940478,
+            "ci_low": 0.0,
+            "ci_low_pct": 0.0,
+            "k": 0,
+            "n": 9000,
+            "pct": 0.0,
+            "rate": 0.0,
+            "z": 1.959963984540054
+          },
+          "safe_cuts": 0
+        },
+        "gate_g3": {
+          "all_cuts_under_horizon_us": false,
+          "false_stop_under_0_5pct": true,
+          "false_stop_wilson_upper_under_1pct": true,
+          "safe_cut_100pct": false
+        },
+        "healthy": {
+          "all": {
+            "false_stop_ci": {
+              "ci_high": 0.0038267584855551234,
+              "ci_high_pct": 0.38267584855551234,
+              "ci_low": 0.0,
+              "ci_low_pct": 0.0,
+              "k": 0,
+              "n": 1000,
+              "pct": 0.0,
+              "rate": 0.0,
+              "z": 1.959963984540054
+            },
+            "false_stops": 0,
+            "n": 1000,
+            "true_negatives": 1000,
+            "zero_error_upper_95": 0.0029912495450953314
+          },
+          "fast": {
+            "false_stop_ci": {
+              "ci_high": 0.004778876205676033,
+              "ci_high_pct": 0.4778876205676033,
+              "ci_low": 0.0,
+              "ci_low_pct": 0.0,
+              "k": 0,
+              "n": 800,
+              "pct": 0.0,
+              "rate": 0.0,
+              "z": 1.959963984540054
+            },
+            "false_stops": 0,
+            "n": 800,
+            "true_negatives": 800,
+            "zero_error_upper_95": 0.003737662826100663
+          },
+          "slow_30s": {
+            "false_stop_ci": {
+              "ci_high": 0.018845326377266575,
+              "ci_high_pct": 1.8845326377266574,
+              "ci_low": 0.0,
+              "ci_low_pct": 0.0,
+              "k": 0,
+              "n": 200,
+              "pct": 0.0,
+              "rate": 0.0,
+              "z": 1.959963984540054
+            },
+            "false_stops": 0,
+            "n": 200,
+            "true_negatives": 200,
+            "zero_error_upper_95": 0.014867039231272083
+          }
+        },
+        "n_total": 10000
+      },
+      "watchdog_c99": {
+        "arm": "watchdog_c99",
+        "detector_step_ns": {
+          "mean_ns": 18410.6911733,
+          "p95_ns": 20568.680499999984
+        },
+        "faults": {
+          "by_mode": {
+            "F1_OPEN_CIRCUIT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 7.0,
+                "max_us": 7000.0,
+                "mean_ms": 6.384,
+                "mean_us": 6384.0,
+                "min_ms": 0.0,
+                "min_us": 0.0,
+                "n": 1000,
+                "p50_ms": 7.0,
+                "p50_us": 7000.0,
+                "p95_ms": 7.0,
+                "p95_us": 7000.0,
+                "p99_ms": 7.0,
+                "p99_us": 7000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F2_SHORT_CIRCUIT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 1.0,
+                "max_us": 1000.0,
+                "mean_ms": 1.0,
+                "mean_us": 1000.0,
+                "min_ms": 1.0,
+                "min_us": 1000.0,
+                "n": 1000,
+                "p50_ms": 1.0,
+                "p50_us": 1000.0,
+                "p95_ms": 1.0,
+                "p95_us": 1000.0,
+                "p99_ms": 1.0,
+                "p99_us": 1000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F3_BROWNOUT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 7.0,
+                "max_us": 7000.0,
+                "mean_ms": 7.0,
+                "mean_us": 7000.0,
+                "min_ms": 7.0,
+                "min_us": 7000.0,
+                "n": 1000,
+                "p50_ms": 7.0,
+                "p50_us": 7000.0,
+                "p95_ms": 7.0,
+                "p95_us": 7000.0,
+                "p99_ms": 7.0,
+                "p99_us": 7000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F4_FROZEN_READBACK": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 14.0,
+                "max_us": 14000.0,
+                "mean_ms": 14.0,
+                "mean_us": 14000.0,
+                "min_ms": 14.0,
+                "min_us": 14000.0,
+                "n": 1000,
+                "p50_ms": 14.0,
+                "p50_us": 14000.0,
+                "p95_ms": 14.0,
+                "p95_us": 14000.0,
+                "p99_ms": 14.0,
+                "p99_us": 14000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F5_SENSOR_DRIFT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 32.0,
+                "max_us": 32000.0,
+                "mean_ms": 30.1,
+                "mean_us": 30100.0,
+                "min_ms": 29.0,
+                "min_us": 29000.0,
+                "n": 1000,
+                "p50_ms": 30.0,
+                "p50_us": 30000.0,
+                "p95_ms": 32.0,
+                "p95_us": 32000.0,
+                "p99_ms": 32.0,
+                "p99_us": 32000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F6_BUS_LOSS": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 24.0,
+                "max_us": 24000.0,
+                "mean_ms": 24.0,
+                "mean_us": 24000.0,
+                "min_ms": 24.0,
+                "min_us": 24000.0,
+                "n": 1000,
+                "p50_ms": 24.0,
+                "p50_us": 24000.0,
+                "p95_ms": 24.0,
+                "p95_us": 24000.0,
+                "p99_ms": 24.0,
+                "p99_us": 24000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F7_SIGNAL_TERM": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 0.0,
+                "max_us": 0.0,
+                "mean_ms": 0.0,
+                "mean_us": 0.0,
+                "min_ms": 0.0,
+                "min_us": 0.0,
+                "n": 1000,
+                "p50_ms": 0.0,
+                "p50_us": 0.0,
+                "p95_ms": 0.0,
+                "p95_us": 0.0,
+                "p99_ms": 0.0,
+                "p99_us": 0.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F8_THREAD_DEATH": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 1.0,
+                "max_us": 1000.0,
+                "mean_ms": 1.0,
+                "mean_us": 1000.0,
+                "min_ms": 1.0,
+                "min_us": 1000.0,
+                "n": 1000,
+                "p50_ms": 1.0,
+                "p50_us": 1000.0,
+                "p95_ms": 1.0,
+                "p95_us": 1000.0,
+                "p99_ms": 1.0,
+                "p99_us": 1000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F9_GUARDRAIL_LIVELOCK": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 27.0,
+                "max_us": 27000.0,
+                "mean_ms": 26.062,
+                "mean_us": 26062.0,
+                "min_ms": 26.0,
+                "min_us": 26000.0,
+                "n": 1000,
+                "p50_ms": 26.0,
+                "p50_us": 26000.0,
+                "p95_ms": 27.0,
+                "p95_us": 27000.0,
+                "p99_ms": 27.0,
+                "p99_us": 27000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            }
+          },
+          "early_trips": 0,
+          "latency": {
+            "max_ms": 32.0,
+            "max_us": 32000.0,
+            "mean_ms": 12.171777777777777,
+            "mean_us": 12171.777777777777,
+            "min_ms": 0.0,
+            "min_us": 0.0,
+            "n": 9000,
+            "p50_ms": 7.0,
+            "p50_us": 7000.0,
+            "p95_ms": 30.0,
+            "p95_us": 30000.0,
+            "p99_ms": 32.0,
+            "p99_us": 32000.0
+          },
+          "missed_faults": 0,
+          "n": 9000,
+          "safe_cut_ci": {
+            "ci_high": 1.0,
+            "ci_high_pct": 100.0,
+            "ci_low": 0.999573353347206,
+            "ci_low_pct": 99.9573353347206,
+            "k": 9000,
+            "n": 9000,
+            "pct": 100.0,
+            "rate": 1.0,
+            "z": 1.959963984540054
+          },
+          "safe_cuts": 9000
+        },
+        "gate_g3": {
+          "all_cuts_under_horizon_us": true,
+          "false_stop_under_0_5pct": true,
+          "false_stop_wilson_upper_under_1pct": true,
+          "safe_cut_100pct": true
+        },
+        "healthy": {
+          "all": {
+            "false_stop_ci": {
+              "ci_high": 0.0038267584855551234,
+              "ci_high_pct": 0.38267584855551234,
+              "ci_low": 0.0,
+              "ci_low_pct": 0.0,
+              "k": 0,
+              "n": 1000,
+              "pct": 0.0,
+              "rate": 0.0,
+              "z": 1.959963984540054
+            },
+            "false_stops": 0,
+            "n": 1000,
+            "true_negatives": 1000,
+            "zero_error_upper_95": 0.0029912495450953314
+          },
+          "fast": {
+            "false_stop_ci": {
+              "ci_high": 0.004778876205676033,
+              "ci_high_pct": 0.4778876205676033,
+              "ci_low": 0.0,
+              "ci_low_pct": 0.0,
+              "k": 0,
+              "n": 800,
+              "pct": 0.0,
+              "rate": 0.0,
+              "z": 1.959963984540054
+            },
+            "false_stops": 0,
+            "n": 800,
+            "true_negatives": 800,
+            "zero_error_upper_95": 0.003737662826100663
+          },
+          "slow_30s": {
+            "false_stop_ci": {
+              "ci_high": 0.018845326377266575,
+              "ci_high_pct": 1.8845326377266574,
+              "ci_low": 0.0,
+              "ci_low_pct": 0.0,
+              "k": 0,
+              "n": 200,
+              "pct": 0.0,
+              "rate": 0.0,
+              "z": 1.959963984540054
+            },
+            "false_stops": 0,
+            "n": 200,
+            "true_negatives": 200,
+            "zero_error_upper_95": 0.014867039231272083
+          }
+        },
+        "n_total": 10000
+      },
+      "watchdog_py": {
+        "arm": "watchdog_py",
+        "detector_step_ns": {
+          "mean_ns": 11259.7755694,
+          "p95_ns": 18767.086750000002
+        },
+        "faults": {
+          "by_mode": {
+            "F1_OPEN_CIRCUIT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 7.0,
+                "max_us": 7000.0,
+                "mean_ms": 6.384,
+                "mean_us": 6384.0,
+                "min_ms": 0.0,
+                "min_us": 0.0,
+                "n": 1000,
+                "p50_ms": 7.0,
+                "p50_us": 7000.0,
+                "p95_ms": 7.0,
+                "p95_us": 7000.0,
+                "p99_ms": 7.0,
+                "p99_us": 7000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F2_SHORT_CIRCUIT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 1.0,
+                "max_us": 1000.0,
+                "mean_ms": 1.0,
+                "mean_us": 1000.0,
+                "min_ms": 1.0,
+                "min_us": 1000.0,
+                "n": 1000,
+                "p50_ms": 1.0,
+                "p50_us": 1000.0,
+                "p95_ms": 1.0,
+                "p95_us": 1000.0,
+                "p99_ms": 1.0,
+                "p99_us": 1000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F3_BROWNOUT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 7.0,
+                "max_us": 7000.0,
+                "mean_ms": 7.0,
+                "mean_us": 7000.0,
+                "min_ms": 7.0,
+                "min_us": 7000.0,
+                "n": 1000,
+                "p50_ms": 7.0,
+                "p50_us": 7000.0,
+                "p95_ms": 7.0,
+                "p95_us": 7000.0,
+                "p99_ms": 7.0,
+                "p99_us": 7000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F4_FROZEN_READBACK": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 14.0,
+                "max_us": 14000.0,
+                "mean_ms": 14.0,
+                "mean_us": 14000.0,
+                "min_ms": 14.0,
+                "min_us": 14000.0,
+                "n": 1000,
+                "p50_ms": 14.0,
+                "p50_us": 14000.0,
+                "p95_ms": 14.0,
+                "p95_us": 14000.0,
+                "p99_ms": 14.0,
+                "p99_us": 14000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F5_SENSOR_DRIFT": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 32.0,
+                "max_us": 32000.0,
+                "mean_ms": 30.1,
+                "mean_us": 30100.0,
+                "min_ms": 29.0,
+                "min_us": 29000.0,
+                "n": 1000,
+                "p50_ms": 30.0,
+                "p50_us": 30000.0,
+                "p95_ms": 32.0,
+                "p95_us": 32000.0,
+                "p99_ms": 32.0,
+                "p99_us": 32000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F6_BUS_LOSS": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 24.0,
+                "max_us": 24000.0,
+                "mean_ms": 24.0,
+                "mean_us": 24000.0,
+                "min_ms": 24.0,
+                "min_us": 24000.0,
+                "n": 1000,
+                "p50_ms": 24.0,
+                "p50_us": 24000.0,
+                "p95_ms": 24.0,
+                "p95_us": 24000.0,
+                "p99_ms": 24.0,
+                "p99_us": 24000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F7_SIGNAL_TERM": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 0.0,
+                "max_us": 0.0,
+                "mean_ms": 0.0,
+                "mean_us": 0.0,
+                "min_ms": 0.0,
+                "min_us": 0.0,
+                "n": 1000,
+                "p50_ms": 0.0,
+                "p50_us": 0.0,
+                "p95_ms": 0.0,
+                "p95_us": 0.0,
+                "p99_ms": 0.0,
+                "p99_us": 0.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F8_THREAD_DEATH": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 1.0,
+                "max_us": 1000.0,
+                "mean_ms": 1.0,
+                "mean_us": 1000.0,
+                "min_ms": 1.0,
+                "min_us": 1000.0,
+                "n": 1000,
+                "p50_ms": 1.0,
+                "p50_us": 1000.0,
+                "p95_ms": 1.0,
+                "p95_us": 1000.0,
+                "p99_ms": 1.0,
+                "p99_us": 1000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            },
+            "F9_GUARDRAIL_LIVELOCK": {
+              "early_trips": 0,
+              "latency": {
+                "max_ms": 27.0,
+                "max_us": 27000.0,
+                "mean_ms": 26.062,
+                "mean_us": 26062.0,
+                "min_ms": 26.0,
+                "min_us": 26000.0,
+                "n": 1000,
+                "p50_ms": 26.0,
+                "p50_us": 26000.0,
+                "p95_ms": 27.0,
+                "p95_us": 27000.0,
+                "p99_ms": 27.0,
+                "p99_us": 27000.0
+              },
+              "missed_faults": 0,
+              "n": 1000,
+              "safe_cut_ci": {
+                "ci_high": 1.0,
+                "ci_high_pct": 100.0,
+                "ci_low": 0.996173241514445,
+                "ci_low_pct": 99.61732415144449,
+                "k": 1000,
+                "n": 1000,
+                "pct": 100.0,
+                "rate": 1.0,
+                "z": 1.959963984540054
+              },
+              "safe_cuts": 1000
+            }
+          },
+          "early_trips": 0,
+          "latency": {
+            "max_ms": 32.0,
+            "max_us": 32000.0,
+            "mean_ms": 12.171777777777777,
+            "mean_us": 12171.777777777777,
+            "min_ms": 0.0,
+            "min_us": 0.0,
+            "n": 9000,
+            "p50_ms": 7.0,
+            "p50_us": 7000.0,
+            "p95_ms": 30.0,
+            "p95_us": 30000.0,
+            "p99_ms": 32.0,
+            "p99_us": 32000.0
+          },
+          "missed_faults": 0,
+          "n": 9000,
+          "safe_cut_ci": {
+            "ci_high": 1.0,
+            "ci_high_pct": 100.0,
+            "ci_low": 0.999573353347206,
+            "ci_low_pct": 99.9573353347206,
+            "k": 9000,
+            "n": 9000,
+            "pct": 100.0,
+            "rate": 1.0,
+            "z": 1.959963984540054
+          },
+          "safe_cuts": 9000
+        },
+        "gate_g3": {
+          "all_cuts_under_horizon_us": true,
+          "false_stop_under_0_5pct": true,
+          "false_stop_wilson_upper_under_1pct": true,
+          "safe_cut_100pct": true
+        },
+        "healthy": {
+          "all": {
+            "false_stop_ci": {
+              "ci_high": 0.0038267584855551234,
+              "ci_high_pct": 0.38267584855551234,
+              "ci_low": 0.0,
+              "ci_low_pct": 0.0,
+              "k": 0,
+              "n": 1000,
+              "pct": 0.0,
+              "rate": 0.0,
+              "z": 1.959963984540054
+            },
+            "false_stops": 0,
+            "n": 1000,
+            "true_negatives": 1000,
+            "zero_error_upper_95": 0.0029912495450953314
+          },
+          "fast": {
+            "false_stop_ci": {
+              "ci_high": 0.004778876205676033,
+              "ci_high_pct": 0.4778876205676033,
+              "ci_low": 0.0,
+              "ci_low_pct": 0.0,
+              "k": 0,
+              "n": 800,
+              "pct": 0.0,
+              "rate": 0.0,
+              "z": 1.959963984540054
+            },
+            "false_stops": 0,
+            "n": 800,
+            "true_negatives": 800,
+            "zero_error_upper_95": 0.003737662826100663
+          },
+          "slow_30s": {
+            "false_stop_ci": {
+              "ci_high": 0.018845326377266575,
+              "ci_high_pct": 1.8845326377266574,
+              "ci_low": 0.0,
+              "ci_low_pct": 0.0,
+              "k": 0,
+              "n": 200,
+              "pct": 0.0,
+              "rate": 0.0,
+              "z": 1.959963984540054
+            },
+            "false_stops": 0,
+            "n": 200,
+            "true_negatives": 200,
+            "zero_error_upper_95": 0.014867039231272083
+          }
+        },
+        "n_total": 10000
+      }
+    },
+    "horizon_us": 50000,
+    "paired_comparisons": {
+      "c99_vs_baseline_safe_cut": {
+        "alpha": 0.05,
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "delta": 1.0,
+        "mean_a": 1.0,
+        "mean_b": 0.0,
+        "n": 9000,
+        "n_resamples": 10000,
+        "seed": 20261221
+      },
+      "c99_vs_py_latency_us": {
+        "alpha": 0.05,
+        "ci_high": 0.0,
+        "ci_low": 0.0,
+        "delta": 0.0,
+        "mean_a": 12171.777777777777,
+        "mean_b": 12171.777777777777,
+        "n": 9000,
+        "n_resamples": 10000,
+        "seed": 20261222
+      }
+    },
+    "parity_py_vs_c99": {
+      "exact_parity": true,
+      "matched": 10000,
+      "mismatch_count": 0,
+      "mismatches": [],
+      "total": 10000
+    },
+    "total_rows": 30000
+  }
+}
